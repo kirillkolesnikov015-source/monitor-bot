@@ -10,7 +10,7 @@ except ImportError:
 import requests
 
 TOKEN = "9278757353:AAG4_5F9fg8UNZzrhRvezcrDNp32Vn8C5eQ"
-CHAT_ID = 1377606548
+CHAT_ID = "1377606548"
 PRICE_FILE = "prices.json"
 
 def send_telegram(message: str):
