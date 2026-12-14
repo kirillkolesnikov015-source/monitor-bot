@@ -18,6 +18,13 @@ MSK = timezone(timedelta(hours=3))
 DISCLAIMER = ("\n\nАгент только информирует. "
               "Проконсультируйся с родителем или советуйся со взрослым.")
 
+KEYBOARD = {"inline_keyboard": [
+    [{"text": "\U0001F4C8 Мои бумаги", "callback_data": "prices"},
+     {"text": "\U0001F4C5 События", "callback_data": "events"}],
+    [{"text": "\U0001F4B5 Доллар и MOEX", "callback_data": "usd"},
+     {"text": "\U0001F4F0 Новости", "callback_data": "news"}],
+]}
+
 # (название, запрос/секкод, рынок, доски MOEX)
 SECURITIES = [
     ("ОФЗ-ПД 26232", "26232", "bonds", ("TQOB",)),
@@ -37,15 +44,19 @@ EVENTS = [
 ]
 
 
-def send(text):
-    if not TOKEN or not CHAT_ID:
+def send(text, chat_id=None, markup=None):
+    cid = chat_id or CHAT_ID
+    if not TOKEN or not cid:
         print("ERR: нет TELEGRAM_TOKEN / TELEGRAM_CHAT_ID в переменных окружения")
         return
+    payload = {"chat_id": cid, "text": text + DISCLAIMER,
+               "disable_web_page_preview": True}
+    if markup:
+        payload["reply_markup"] = markup
     try:
         r = requests.post(
             "https://api.telegram.org/bot%s/sendMessage" % TOKEN,
-            json={"chat_id": CHAT_ID, "text": text + DISCLAIMER},
-            timeout=20,
+            json=payload, timeout=20,
         )
         r.raise_for_status()
         print("OK: сообщение отправлено")
@@ -255,7 +266,7 @@ def main():
         lines.append("")
         lines.extend(alerts)
 
-    send("\n".join(lines))
+    send("\n".join(lines), markup=KEYBOARD)
     save_state(st)
 
 
