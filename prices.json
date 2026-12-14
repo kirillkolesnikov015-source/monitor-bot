@@ -1,6 +1,16 @@
 {
- "prices": {},
- "base": {},
+ "prices": {
+  "LQDT": 2.1572,
+  "TMOS": 5.72,
+  "SBER": 276.89,
+  "TATNP": 522.6
+ },
+ "base": {
+  "LQDT": 2.1572,
+  "TMOS": 5.72,
+  "SBER": 276.89,
+  "TATNP": 522.6
+ },
  "notified": {},
  "secids": {}
 }
