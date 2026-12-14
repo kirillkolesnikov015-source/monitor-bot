@@ -20,13 +20,13 @@ DISCLAIMER = ("\n\nАгент только информирует. "
 
 # (название, запрос/секкод, рынок, доски MOEX)
 SECURITIES = [
-    ("ОФЗ-ПД 26232", "26232", "bonds", ("TQTB",)),
-    ("ОФЗ-ПД 26248", "26248", "bonds", ("TQTB",)),
+    ("ОФЗ-ПД 26232", "26232", "bonds", ("TQOB",)),
+    ("ОФЗ-ПД 26248", "26248", "bonds", ("TQOB",)),
     ("Фонд LQDT", "LQDT", "shares", ("TQTF", "TQBR")),
     ("Фонд TMOS", "TMOS", "shares", ("TQTF", "TQBR")),
     ("Сбербанк", "SBER", "shares", ("TQBR",)),
     ("Татнефть ап", "TATNP", "shares", ("TQBR",)),
-    ("Облигация Ростелеком 001P-17R", "001P-17R", "bonds", ("TQTB",)),
+    ("Облигация Ростелеком 001P-17R", "001P-17R", "bonds", ("TQCB",)),
 ]
 
 EVENTS = [
@@ -68,15 +68,17 @@ def save_state(st):
         json.dump(st, f, ensure_ascii=False, indent=1)
 
 
-def find_secid(query, st):
-    """Ищет SECID облигации по коду выпуска (26232, 001P-17R...)."""
+def find_secid(query, board, st):
+    """Ищет SECID облигации по коду выпуска (26232, 001P-17R...) на доске."""
     cached = st.get("secids", {})
     if query in cached:
         return cached[query]
     try:
         j = SESSION.get(
-            "https://iss.moex.com/iss/engines/stock/markets/bonds/boards/TQTB/securities.json",
-            params={"iss.only": "securities"}, timeout=40,
+            "https://iss.moex.com/iss/engines/stock/markets/bonds/boards/%s/securities.json" % board,
+            params={"iss.only": "securities",
+                    "securities.columns": "SECID,SHORTNAME,SECNAME"},
+            timeout=40,
         ).json()
         cols = j["securities"]["columns"]
         for row in j["securities"]["data"]:
@@ -86,6 +88,7 @@ def find_secid(query, st):
                 st.setdefault("secids", {})[query] = secid
                 print("secid %s -> %s" % (query, secid))
                 return secid
+        print("ERR find_secid: не найден %s на доске %s" % (query, board))
     except Exception as e:
         print("ERR find_secid:", e)
     return None
@@ -95,7 +98,7 @@ def get_price(query, market, boards, st):
     if market in ("shares", "index"):
         secid = query
     else:
-        secid = find_secid(query, st)
+        secid = find_secid(query, boards[0], st)
     if not secid:
         return None
     for board in boards:
@@ -135,7 +138,7 @@ def moex_week():
         lines = [l for l in r.text.strip().splitlines()[1:] if l]
         closes = []
         for l in lines:
-            parts = l.split(",")
+            parts = l.split(";")
             if len(parts) > 1 and parts[1]:
                 closes.append(float(parts[1]))
         if len(closes) >= 2:
