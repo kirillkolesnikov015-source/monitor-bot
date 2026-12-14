@@ -17,6 +17,11 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install requests
+      - name: Test connectivity
+        run: |
+          curl -sS -m 15 -o /dev/null -w "moex:%{http_code}\n" "https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/SBER.json?iss.only=marketdata" || echo "moex:FAIL"
+          curl -sS -m 15 -o /dev/null -w "cbr:%{http_code}\n" "https://www.cbr-xml-daily.ru/daily_json.js" || echo "cbr:FAIL"
+          curl -sS -m 15 -o /dev/null -w "gnews:%{http_code}\n" "https://news.google.com/rss/search?q=test&hl=ru&gl=RU&ceid=RU:ru" || echo "gnews:FAIL"
       - name: Run monitor
         run: python monitor_bot.py
         env:
