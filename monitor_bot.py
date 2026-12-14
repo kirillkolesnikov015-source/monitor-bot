@@ -139,8 +139,11 @@ def moex_week():
         closes = []
         for l in lines:
             parts = l.split(";")
-            if len(parts) > 1 and parts[1]:
-                closes.append(float(parts[1]))
+            if len(parts) > 1:
+                try:
+                    closes.append(float(parts[1]))
+                except ValueError:
+                    continue  # строка заголовка CSV
         if len(closes) >= 2:
             return closes[0], closes[-1]
     except Exception as e:
