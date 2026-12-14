@@ -4,7 +4,12 @@ import os
 import re
 import json
 import requests
+import urllib3
 from datetime import datetime, timedelta, date, timezone
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+SESSION = requests.Session()
+SESSION.verify = False  # MOEX ISS: самоподписанный сертификат при доступе из GitHub Actions
 
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
 CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
@@ -69,7 +74,7 @@ def find_secid(query, st):
     if query in cached:
         return cached[query]
     try:
-        j = requests.get(
+        j = SESSION.get(
             "https://iss.moex.com/iss/engines/stock/markets/bonds/boards/TQTB/securities.json",
             params={"iss.only": "securities"}, timeout=40,
         ).json()
@@ -97,7 +102,7 @@ def get_price(query, market, boards, st):
         url = ("https://iss.moex.com/iss/engines/stock/markets/%s"
                "/boards/%s/securities/%s.json" % (market, board, secid))
         try:
-            j = requests.get(url, timeout=20).json()
+            j = SESSION.get(url, timeout=20).json()
             md = j.get("marketdata", {})
             cols = md.get("columns", [])
             rows = md.get("data", [])
@@ -121,7 +126,7 @@ def moex_week():
     """(значение неделю назад, сейчас) по индексу IMOEX."""
     today = datetime.now(MSK).date()
     try:
-        r = requests.get(
+        r = SESSION.get(
             "https://iss.moex.com/iss/engines/stock/markets/index/boards/SNDX/securities/IMOEX/candles.csv",
             params={"from": (today - timedelta(days=10)).isoformat(),
                     "till": today.isoformat(), "interval": 24},
