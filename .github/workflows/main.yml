@@ -5,6 +5,9 @@ on:
     - cron: '0 */5 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   monitor:
     runs-on: ubuntu-latest
@@ -13,5 +16,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install requests yfinance
-      - run: python monitor_bot.py
+      - run: pip install requests
+      - name: Run monitor
+        run: python monitor_bot.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Save state
+        run: |
+          git config user.name "monitor-bot"
+          git config user.email "monitor-bot@users.noreply.github.com"
+          git add prices.json
+          if git diff --cached --quiet; then
+            echo "No state changes"
+          else
+            git commit -m "state: update prices"
+            git push
+          fi
