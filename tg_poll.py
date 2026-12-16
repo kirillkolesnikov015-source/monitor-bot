@@ -39,8 +39,12 @@ def log(msg):
 
 
 def api(method, **params):
+    js = params.pop("json_body", None)
     try:
-        r = requests.post(API + "/" + method, data=params, timeout=30)
+        if js is not None:
+            r = requests.post(API + "/" + method, json=js, timeout=30)
+        else:
+            r = requests.post(API + "/" + method, data=params, timeout=30)
         return r.json()
     except Exception as e:
         log("API error " + str(e)[:80])
@@ -49,6 +53,26 @@ def api(method, **params):
 
 def send_message(text):
     api("sendMessage", chat_id=CHAT_ID, text=text, parse_mode="HTML")
+
+
+def send_panel():
+    """Панель быстрого доступа — те же кнопки, что и под отчётом."""
+    api("sendMessage", chat_id=CHAT_ID,
+        text="⚡ <b>Панель быстрого доступа</b>\n\nНажми кнопку — мгновенный ответ:",
+        parse_mode="HTML", reply_markup=mb.MENU_KEYBOARD)
+
+
+def setup_quick_panel():
+    """Команды бота + постоянная иконка «Команды» в чате (запуск = повтор)."""
+    api("setMyCommands", json_body={"commands": [
+        {"command": "prices", "description": "📈 Мои бумаги"},
+        {"command": "events", "description": "📅 События"},
+        {"command": "usd", "description": "💵 Доллар и MOEX"},
+        {"command": "news", "description": "📰 Новости"},
+        {"command": "advise", "description": "🧠 Совет аналитика"},
+        {"command": "menu", "description": "Панель быстрого доступа"},
+    ]})
+    api("setChatMenuButton", json_body={"menu_button": {"type": "commands"}})
 
 
 # --- Контент для кнопок -----------------------------------------------------
@@ -197,20 +221,34 @@ def handle_update(u):
     msg = u.get("message")
     if msg and str(msg.get("chat", {}).get("id")) == CHAT_ID:
         text = (msg.get("text") or "").strip()
+        handlers = {"prices": prices_text, "events": events_text,
+                    "usd": usd_text, "news": news_text, "advise": build_advise}
         if text.startswith("/start"):
             send_message(
-                "Привет! Я слежу за твоими бумагами и присылаю отчёты каждые 5 часов. "
-                "Кнопки под отчётом дают быструю информацию по нажатию.\n\n"
-                "📈 Мои бумаги | 📅 События | 💵 Доллар и MOEX | 📰 Новости | 🧠 Совет аналитика\n"
+                "Привет! Я слежу за твоими бумагами и присылаю отчёты каждые 5 часов.\n\n"
+                "Быстрый доступ: кнопки под отчётом, команда /menu, или иконка «Команды» "
+                "в чате (prices / events / usd / news / advise).\n"
                 + mb.DISCLAIMER)
         elif text.startswith("/help"):
             send_message(
-                "Кнопки отвечают на запросы, а любое сообщение в чат — тоже.\n"
+                "Быстрый доступ: кнопка «Меню» под сообщением, команды /menu, /prices, "
+                "/events, /usd, /news, /advise — или иконка «Команды» в чате.\n"
                 "Отчёты приходят автоматически каждые 5 часов (GitHub Actions).\n"
                 + mb.DISCLAIMER)
+        elif text.startswith("/"):
+            cmd = text[1:].split()[0].lower().split("@")[0] if len(text) > 1 else ""
+            fn = handlers.get(cmd)
+            if fn:
+                send_message(fn())
+            elif cmd == "menu":
+                send_panel()
+            else:
+                send_message("Команды: /menu, /prices, /events, /usd, /news, /advise")
+        elif text.lower().strip() in ("меню", "panel"):
+            send_panel()
         else:
-            send_message("Я тебя услышал. Кнопки под отчётами — по любому вопросу.\n"
-                         + mb.DISCLAIMER)
+            send_message("Я тебя услышал. Быстрая информация — по кнопкам под отчётом, "
+                         "/menu или иконке «Команды» в чате.\n" + mb.DISCLAIMER)
 
 
 # --- Основной цикл ------------------------------------------------------------
@@ -239,6 +277,7 @@ def main():
     if not TOKEN or not CHAT_ID:
         log("ERR: нет TELEGRAM_TOKEN / TELEGRAM_CHAT_ID")
         return 1
+    setup_quick_panel()
     deadline = time.monotonic() + POLL_MINUTES * 60
     processed = 0
     while time.monotonic() < deadline and processed < MAX_UPDATES_PER_JOB:

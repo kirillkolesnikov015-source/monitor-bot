@@ -66,6 +66,15 @@ FEEDS = {
     "rbc": [f"https://news.google.com/rss/search?q={quote_plus('site:rbc.ru')}&hl=ru&gl=RU&ceid=RU:ru"],  # замена RBC
 }
 
+# Панель быстрого доступа: кнопки-команды, которые tg_poll.py отрабатывает.
+MENU_KEYBOARD = json.dumps({"reply_markup": {"inline_keyboard": [
+    [{"text": "📈 Мои бумаги", "callback_data": "prices"}],
+    [{"text": "📅 События", "callback_data": "events"}],
+    [{"text": "💵 Доллар и MOEX", "callback_data": "usd"}],
+    [{"text": "📰 Новости", "callback_data": "news"}],
+    [{"text": "🧠 Совет аналитика", "callback_data": "advise"}]
+]}})
+
 
 def send(text):
     if not TOKEN or not CHAT_ID:
@@ -74,7 +83,8 @@ def send(text):
     try:
         r = requests.post(
             f"https://api.telegram.org/bot{TOKEN}/sendMessage",
-            json={"chat_id": CHAT_ID, "text": text, "parse_mode": "HTML"},
+            json={"chat_id": CHAT_ID, "text": text, "parse_mode": "HTML",
+                  "reply_markup": MENU_KEYBOARD},
             timeout=30,
         )
         if r.status_code != 200:
