@@ -257,13 +257,13 @@ def main():
     news = []
     market_items = [i for feed in FEEDS["market"] for i in fetch_rss(feed)]
     if market_items:
-        news.append("<b>📰 Рынок:</b>") + market_items
+        news.extend(["<b>📰 Рынок:</b>"] + market_items)
     rbc_items = fetch_google_news("site:rbc.ru экономика")
     if rbc_items:
-        news.append("<b>РБК (замена RBC):</b>") + rbc_items
+        news.extend(["<b>РБК (замена RBC):</b>"] + rbc_items)
     rost_items = fetch_google_news(ROSTELECOM_QUERY)
     if rost_items:
-        news.append("<b>🔧 Ростелеком:</b>") + rost_items
+        news.extend(["<b>🔧 Ростелеком:</b>"] + rost_items)
     if news:
         lines += news
 
